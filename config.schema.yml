@@ -30,17 +30,6 @@ application:
     type: string
   customMetricsPrefix:
     type: string
-  chatBot:
-    name:
-      type: string
-    greeting:
-      type: string
-    trainingData:
-      type: string
-    defaultResponse:
-      type: string
-    avatar:
-      type: string
   social:
     blueSkyUrl:
       type: string

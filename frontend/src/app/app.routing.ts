@@ -17,7 +17,6 @@ import { LoginComponent } from './login/login.component'
 import { AdministrationComponent } from './administration/administration.component'
 import { ChangePasswordComponent } from './change-password/change-password.component'
 import { ComplaintComponent } from './complaint/complaint.component'
-import { ChatbotComponent } from './chatbot/chatbot.component'
 import { RecycleComponent } from './recycle/recycle.component'
 import { RouterModule, type Routes, type UrlMatchResult, type UrlSegment } from '@angular/router'
 import { TwoFactorAuthEnterComponent } from './two-factor-auth-enter/two-factor-auth-enter.component'
@@ -125,10 +124,6 @@ const routes: Routes = [
   {
     path: 'complain',
     component: ComplaintComponent
-  },
-  {
-    path: 'chatbot',
-    component: ChatbotComponent
   },
   {
     path: 'order-summary',
@@ -282,7 +277,7 @@ export function tokenMatcher (url: UrlSegment[]): UrlMatchResult { // vuln-code-
 
 export function token1 (...args: number[]) { // vuln-code-snippet neutral-line tokenSaleChallenge
   const L = Array.prototype.slice.call(args) // vuln-code-snippet neutral-line tokenSaleChallenge
-  const D = L.shift() // vuln-code-snippet neutral-line tokenSaleChallenge
+  const D = L.shift() // vuln-code-snippet neutral-line tokenSaleChallengen
   return L.reverse().map(function (C, A) { // vuln-code-snippet neutral-line tokenSaleChallenge
     return String.fromCharCode(C - D - 45 - A) // vuln-code-snippet neutral-line tokenSaleChallenge
   }).join('') // vuln-code-snippet neutral-line tokenSaleChallenge

@@ -20,13 +20,6 @@ export interface ApplicationConfig {
   altcoinName: string
   privacyContactEmail: string
   customMetricsPrefix: string
-  chatBot: {
-    name: string
-    greeting: string
-    trainingData: string
-    defaultResponse: string
-    avatar: string
-  }
   social: {
     twitterUrl: string
     facebookUrl: string
