@@ -1,14 +1,7 @@
 import { Component, ChangeDetectorRef, inject, OnInit } from '@angular/core'
 import { KeysService } from '../Services/keys.service'
 import { SnackBarHelperService } from '../Services/snack-bar-helper.service'
-import { getDefaultProvider, ethers } from 'ethers'
-import {
-  createClient,
-  connect,
-  disconnect,
-  getAccount,
-  InjectedConnector
-} from '@wagmi/core'
+import { ethers } from 'ethers'
 import {
   solidityCompiler
 } from 'solidity-browser-compiler'
@@ -21,12 +14,6 @@ import { FormsModule } from '@angular/forms'
 import { CodemirrorModule } from '@ctrl/ngx-codemirror'
 import { MatIconModule } from '@angular/material/icon'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const client = createClient({
-  autoConnect: true,
-  provider: getDefaultProvider()
-})
-const { ethereum } = window
 const compilerReleases = {
   '0.8.21': 'soljson-v0.8.21+commit.d9974bed.js',
   '0.8.9': 'soljson-v0.8.9+commit.e5eed63a.js',
@@ -131,8 +118,8 @@ contract HelloWorld {
         return
       }
 
-      const provider = new ethers.providers.Web3Provider(window.ethereum)
-      const signer = provider.getSigner()
+      const provider = new ethers.BrowserProvider(window.ethereum)
+      const signer = await provider.getSigner()
 
       const contractBytecode = selectedContract.evm.bytecode.object
       const contractAbi = selectedContract.abi
@@ -142,16 +129,16 @@ contract HelloWorld {
         contractBytecode,
         signer
       )
-      const transactionOptions: ethers.PayableOverrides = {}
+      const transactionOptions: ethers.Overrides = {}
       if (this.commonGweiValue > 0) {
-        transactionOptions.value = ethers.utils.parseUnits(
+        transactionOptions.value = ethers.parseUnits(
           this.commonGweiValue.toString(),
           'gwei'
         )
       }
       const contract = await factory.deploy(transactionOptions)
-      await contract.deployed()
-      this.deployedContractAddress = contract.address
+      await contract.waitForDeployment()
+      this.deployedContractAddress = await contract.getAddress()
 
       this.contractFunctions = contractAbi
         .filter((item) => item.type === 'function')
@@ -195,8 +182,8 @@ contract HelloWorld {
       const selectedContract =
         this.compiledContracts[this.selectedContractName]
 
-      const provider = new ethers.providers.Web3Provider(window.ethereum)
-      const signer = provider.getSigner()
+      const provider = new ethers.BrowserProvider(window.ethereum)
+      const signer = await provider.getSigner()
       const contract = new ethers.Contract(
         this.deployedContractAddress,
         selectedContract.abi,
@@ -210,9 +197,9 @@ contract HelloWorld {
             return this.parseInputValue(value.trim(), inputType)
           })
           : []
-      const transactionOptions: ethers.PayableOverrides = {}
+      const transactionOptions: ethers.Overrides = {}
       if (this.commonGweiValue > 0) {
-        transactionOptions.value = ethers.utils.parseUnits(
+        transactionOptions.value = ethers.parseUnits(
           this.commonGweiValue.toString(),
           'gwei'
         )
@@ -263,24 +250,18 @@ contract HelloWorld {
 
   async handleAuth () {
     try {
-      const { isConnected } = getAccount()
-
-      if (isConnected) {
-        await disconnect()
-      }
       if (!window.ethereum) {
         this.snackBarHelperService.open('PLEASE_INSTALL_WEB3_WALLET', 'errorBar')
         return
       }
 
-      const provider = await connect({ connector: new InjectedConnector() })
-      this.metamaskAddress = provider.account
+      const accounts: string[] = await window.ethereum.request({ method: 'eth_requestAccounts' })
+      this.metamaskAddress = accounts[0]
       this.userData = {
-        address: provider.account,
-        chain: provider.chain.id,
+        address: accounts[0],
         network: 'evm'
       }
-      await ethereum.request({
+      await window.ethereum.request({
         method: 'wallet_addEthereumChain',
         params: [
           {
@@ -296,10 +277,10 @@ contract HelloWorld {
           }
         ]
       })
-      const targetChainId = '11155111'
-      const currentChainId = String(provider.chain?.id)
+      const currentChainId = await window.ethereum.request({ method: 'eth_chainId' }) as string
+      const targetChainId = '0xaa36a7'
 
-      if (provider && currentChainId !== targetChainId) {
+      if (currentChainId !== targetChainId) {
         this.session = false
         this.snackBarHelperService.open('PLEASE_CONNECT_TO_SEPOLIA_NETWORK', 'errorBar')
       } else {

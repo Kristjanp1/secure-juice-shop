@@ -7,9 +7,8 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { type Request, type Response, type NextFunction } from 'express'
 import { type UserModel } from 'models/user'
-import expressJwt from 'express-jwt'
+import { expressjwt } from 'express-jwt'
 import jwt from 'jsonwebtoken'
-import jws from 'jws'
 import sanitizeHtmlLib from 'sanitize-html'
 import sanitizeFilenameLib from 'sanitize-filename'
 import * as utils from './utils'
@@ -20,7 +19,7 @@ import * as utils from './utils'
 import * as z85 from 'z85'
 
 export const publicKey = fs ? fs.readFileSync('encryptionkeys/jwt.pub', 'utf8') : 'placeholder-public-key'
-const privateKey = '-----BEGIN RSA PRIVATE KEY-----\r\nMIICXAIBAAKBgQDNwqLEe9wgTXCbC7+RPdDbBbeqjdbs4kOPOIGzqLpXvJXlxxW8iMz0EaM4BKUqYsIa+ndv3NAn2RxCd5ubVdJJcX43zO6Ko0TFEZx/65gY3BE0O6syCEmUP4qbSd6exou/F+WTISzbQ5FBVPVmhnYhG/kpwt/cIxK5iUn5hm+4tQIDAQABAoGBAI+8xiPoOrA+KMnG/T4jJsG6TsHQcDHvJi7o1IKC/hnIXha0atTX5AUkRRce95qSfvKFweXdJXSQ0JMGJyfuXgU6dI0TcseFRfewXAa/ssxAC+iUVR6KUMh1PE2wXLitfeI6JLvVtrBYswm2I7CtY0q8n5AGimHWVXJPLfGV7m0BAkEA+fqFt2LXbLtyg6wZyxMA/cnmt5Nt3U2dAu77MzFJvibANUNHE4HPLZxjGNXN+a6m0K6TD4kDdh5HfUYLWWRBYQJBANK3carmulBwqzcDBjsJ0YrIONBpCAsXxk8idXb8jL9aNIg15Wumm2enqqObahDHB5jnGOLmbasizvSVqypfM9UCQCQl8xIqy+YgURXzXCN+kwUgHinrutZms87Jyi+D8Br8NY0+Nlf+zHvXAomD2W5CsEK7C+8SLBr3k/TsnRWHJuECQHFE9RA2OP8WoaLPuGCyFXaxzICThSRZYluVnWkZtxsBhW2W8z1b8PvWUE7kMy7TnkzeJS2LSnaNHoyxi7IaPQUCQCwWU4U+v4lD7uYBw00Ga/xt+7+UqFPlPVdz1yyr4q24Zxaw0LgmuEvgU5dycq8N7JxjTubX0MIRR+G9fmDBBl8=\r\n-----END RSA PRIVATE KEY-----'
+const privateKey = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCUafBMjJdNnIGZ\nVoHzl84aBmBnvEOloqRrieOMf/tkZagyRzOchmiktr+1CueWU4UKB0F4/tPkOSjf\nEgMMftPGe5tt5oaLcolRA2fiQSS64m7NQsecmNyLk+VhHC+Ibvv7u2VDmJ4wxQru\nBCmJlp2fUIVIxz/pxTrpn2SjORlGR2LGqojegL3ny12yUltQnqSLY92JPsKI/qkK\nEVyZGDXQVu+HlSDz51T+KEBGrIaZahlC8CZjD+DTWAqvYPv+caFIJI/XxEDoI4xU\niiy2JfLxhFSEB6oqkg+nYERcAGx61eYmGF5VS98l8loUdSKZMqPKtp7vt1QNaRmV\nuPIdXU8lAgMBAAECggEAAVimq+MYmkUhrdTpj96gKX9GT5qXGIENscYJ8OPWUXZU\nnMQllTVo7JmVypwjNqtiSRGAyAqzvF3CX6enrGzYGfRUGB6fuNMcqMX5osVJgoJ8\nU9NXwTVnxsJcMdHSIpAzK/jqtb7ELJgU/cy+3bcmjePqmZrpGwNFggoGnS5u6sLG\neqfq4M5KZ1QQQWAnRAPKq2aSHZC1DVo6Pk+fOVvEnaakh+4GhtmilEfEA16k5kWD\nC2n9mWzGwV2XvluTECMeF20nbg43nLGyadP5w5RXdPSl4FyKuEbYESDH0a2e0W+9\nW1E0Irc9IjLyMDn9I/2XyGZp9+I7qe4e4jEEJOy/YQKBgQDGXt2YgW6naNrozhmr\neR2m/bLd9ZRbcJmD7UYEKRW/eKYkk9BXrqYASdgwBiy55zDa5w6ywDce9ZJNnsBF\nRapGqD5uhmLHBXGAR5UP7WEehohYUnkhP9gUFJ2n36+EHy2kg4VuDTZ3WprzFpKN\nC7sFrn5nAV+efrS7r6rNuAPLtQKBgQC/h7Xi6xm/rQd1WSwjY6TeCSyT3WCAec8I\n5ALhKngH7Ml5iPO96a4XYNcmXsouDR8OKXvSMTfYaZJyzi0gxulGJspq3NYZrnVI\nwaXXAEXIcrCzM1B9zI5XvJhvEtd54Y2lunJyk7Xfvz/7eq/UNz5xi3LWswvmk7/b\nuAXQ4df7sQKBgQCvJgnQYs/Z3poSng9KOKk2zaAFnJT+W6AgPPrqJ4B9S8CeYSi+\nkoUdkhXg6ULKbdfUH9j5eP/yRO+Fu1qWj1k2A80D94H1qde6ZPm3U2fB9RUjrsYm\n1mEp8b32AGnPZVv+euXv8piZr5VKdy60fJwH+za+KhdMMSHQ6d0MwKIRVQKBgBXo\nJ920llVeLSQ29t11YD4lPnwLLiaDyDJ0IgAvI1uEsea8y2RFfiweX318ChQKXCr6\ng7ce+gw+xwlqm67MEZJ8jVp7t+FoGvIfdCCLX2/17lAQ5nv9EarnX2gU96BxNApo\nsP559quI7ICPH91eFD5YfOIhyJKvA5rWCZRCwLmBAoGAZhwgJazDanCHbWm1SMBY\nSrEfHc7VoQ4psHksOOvUWPjEYdEtjiWV5rUcsu6HEzzkWNs7l7717rtJKy+eSjfB\n5RImgdUZxLM6ar540TUdrYPLK8GpO6H7rYtlQKhE3LjocANCd9bKY4KGQiK2Q4zU\n2eoUO5IUR8n+JCJEcKf1Mis=\n-----END PRIVATE KEY-----'
 
 interface ResponseWithUser {
   status?: string
@@ -51,11 +50,19 @@ export const cutOffPoisonNullByte = (str: string) => {
   return str
 }
 
-export const isAuthorized = () => expressJwt(({ secret: publicKey }) as any)
-export const denyAll = () => expressJwt({ secret: '' + Math.random() } as any)
+export const isAuthorized = () => expressjwt({ secret: publicKey, algorithms: ['RS256'] })
+export const denyAll = () => expressjwt({ secret: '' + Math.random(), algorithms: ['RS256'] })
 export const authorize = (user = {}) => jwt.sign(user, privateKey, { expiresIn: '6h', algorithm: 'RS256' })
-export const verify = (token: string) => token ? (jws.verify as ((token: string, secret: string) => boolean))(token, publicKey) : false
-export const decode = (token: string) => { return jws.decode(token)?.payload }
+export const verify = (token: string) => {
+  if (!token) return false
+  try {
+    jwt.verify(token, publicKey, { algorithms: ['RS256'] })
+    return true
+  } catch {
+    return false
+  }
+}
+export const decode = (token: string): any => { return token ? jwt.decode(token) : undefined }
 
 export const sanitizeHtml = (html: string) => sanitizeHtmlLib(html)
 export const sanitizeLegacy = (input = '') => input.replace(/<(?:\w+)\W+?[\w]/gi, '')
@@ -188,7 +195,7 @@ export const appendUserId = () => {
 export const updateAuthenticatedUsers = () => (req: Request, res: Response, next: NextFunction) => {
   const token = req.cookies.token || utils.jwtFrom(req)
   if (token) {
-    jwt.verify(token, publicKey, (err: Error | null, decoded: any) => {
+    jwt.verify(token, publicKey, { algorithms: ['RS256'] }, (err: Error | null, decoded: any) => {
       if (err === null) {
         if (authenticatedUsers.get(token) === undefined) {
           authenticatedUsers.put(token, decoded)
